@@ -1,0 +1,6 @@
+[submodule "specs/peppol-bis-invoice-3"]
+	path = specs/peppol-bis-invoice-3
+	url = https://github.com/OpenPeppol/peppol-bis-invoice-3.git
+[submodule "specs/eInvoicing-EN16931"]
+	path = specs/eInvoicing-EN16931
+	url = https://github.com/ConnectingEurope/eInvoicing-EN16931.git

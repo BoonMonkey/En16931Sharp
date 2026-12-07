@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Verify OIDC login only without pushing to NuGet'
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    name: Test, Pack, and Publish
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository (with spec submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run full test suite
+        run: dotnet test -c Release
+
+      - name: Pack NuGet package
+        run: dotnet pack src/En16931Sharp/En16931Sharp.csproj -c Release --output ./nupkgs
+
+      - name: NuGet Trusted Publishing Login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: BoonMonkey
+
+      - name: Publish to NuGet.org
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+        run: |
+          dotnet nuget push ./nupkgs/*.nupkg \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate

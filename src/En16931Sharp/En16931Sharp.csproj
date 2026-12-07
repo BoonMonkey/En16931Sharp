@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <PackageId>En16931Sharp</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Kyle Hinton</Authors>
+    <RepositoryUrl>https://github.com/BoonMonkey/En16931Sharp</RepositoryUrl>
+    <Description>Native, zero-Java, offline .NET 8+ library for parsing and validating EN 16931 and Peppol BIS Billing 3.0 (UBL 2.1) e-invoices.</Description>
+    <PackageTags>e-invoicing;en16931;peppol;ubl;xml;validation;invoice;aot</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Validation\Xsd\Schemas\**\*.xsd" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="En16931Sharp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
