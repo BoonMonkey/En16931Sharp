@@ -18,10 +18,12 @@ public static class InvoiceValidator
     /// </summary>
     public static InvoiceValidationResult Validate(
         Stream xmlStream,
-        ValidationProfile profile = ValidationProfile.PeppolBis3)
+        ValidationProfile profile = ValidationProfile.PeppolBis3,
+        IEnumerable<IInvoiceRuleSet>? additionalRules = null
+        )
     {
         ArgumentNullException.ThrowIfNull(xmlStream);
-        return ValidateCore(xmlStream, textReader: null, profile);
+        return ValidateCore(xmlStream, textReader: null, profile, additionalRules);
     }
 
     /// <summary>
@@ -29,17 +31,19 @@ public static class InvoiceValidator
     /// </summary>
     public static InvoiceValidationResult Validate(
         string xml,
-        ValidationProfile profile = ValidationProfile.PeppolBis3)
+        ValidationProfile profile = ValidationProfile.PeppolBis3,
+        IEnumerable<IInvoiceRuleSet>? additionalRules = null)
     {
         ArgumentNullException.ThrowIfNull(xml);
         using var textReader = new StringReader(xml);
-        return ValidateCore(xmlStream: null, textReader, profile);
+        return ValidateCore(xmlStream: null, textReader, profile, additionalRules);
     }
 
     private static InvoiceValidationResult ValidateCore(
         Stream? xmlStream,
         TextReader? textReader,
-        ValidationProfile profile)
+        ValidationProfile profile,
+        IEnumerable<IInvoiceRuleSet>? additionalRules)
     {
         var errors = new List<ValidationIssue>();
         var warnings = new List<ValidationIssue>();
@@ -105,8 +109,16 @@ public static class InvoiceValidator
             {
                 PeppolBis3Rules.Validate(parsed, errors);
             }
+
+            if (additionalRules is not null)
+            {
+                foreach (IInvoiceRuleSet ruleSet in additionalRules)
+                {
+                    ruleSet.Validate(parsed.Invoice, errors, warnings);
+                }
+            }
         }
 
-        return new InvoiceValidationResult(errors, warnings);
+        return new InvoiceValidationResult(errors, warnings, parsed?.Invoice);
     }
 }

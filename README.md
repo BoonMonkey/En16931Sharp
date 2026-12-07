@@ -31,14 +31,33 @@ if (!result.IsValid)
 }
 ```
 
-## What's Included in v0.1.0
+## What's Included in v0.2.0
 
 - **Single-pass streaming `XmlReader` parser + XSD validator:** All 16 official OASIS UBL 2.1 XSDs (`Invoice` and `CreditNote`) are embedded directly in the assembly with a locked-down offline `XmlResolver` (`DtdProcessing.Prohibit` on untrusted input).
 - **Zero external runtime dependencies:** Built purely on the .NET 8 BCL (`System.Xml`, `System.Xml.Schema`, `System.Collections.Frozen`, `decimal`).
 - **Native EN 16931 rules:** `BR-*`, `BR-CO-*` (with XPath 2.0 `MidpointRounding.ToPositiveInfinity` rounding), `BR-DEC-*`, `BR-CL-*`, and all 9 VAT category rule sets (`BR-S`, `BR-Z`, `BR-E`, `BR-AE`, `BR-IC`, `BR-G`, `BR-O`, `BR-IG`, `BR-IP`).
 - **Native Peppol BIS Billing 3.0 rules:** `PEPPOL-EN16931-*` business rules, empty-element detection (`R008`), strict `YYYY-MM-DD` date checks (`F001`), VATEX category checks, and line/allowance math.
 - **17 embedded `FrozenSet<string>` official code lists:** ISO 4217 currencies, ISO 3166-1 countries, UNCL 5305 VAT categories, EAS endpoint schemes, ISO 6523 ICD schemes, UN/ECE Rec 20 units, VATEX codes, UNCL 1001/2005/4461/5189/7161/7143, MIME codes.
-- **Spec-verified:** 247 automated xUnit tests verified directly against official `ConnectingEurope/eInvoicing-EN16931` and `OpenPeppol/peppol-bis-invoice-3` fixtures.
+- **Spec-verified:** 250 automated xUnit tests verified directly against official `ConnectingEurope/eInvoicing-EN16931` and `OpenPeppol/peppol-bis-invoice-3` fixtures.
+- **Typed Invoice output & extensibility**: InvoiceValidator.Validate returns the parsed Invoice record in the same single pass, and IInvoiceRuleSet lets you plug in custom or national rule sets.
+- **Compact footprint**: Gzip-compressed embedded XSDs keep the entire assembly under ~460 KB.
+
+
+### Reading Parsed Invoice Data & Custom Rules
+
+```csharp
+// Access the strongly-typed parsed Invoice record from the same single pass
+if (result.Invoice is { } invoice)
+{
+    Console.WriteLine($"Invoice {invoice.Id}, Payable: {invoice.LegalMonetaryTotal?.PayableAmount}");
+}
+
+// Plug in custom rule sets via IInvoiceRuleSet
+var customResult = InvoiceValidator.Validate(
+    xmlString,
+    ValidationProfile.PeppolBis3,
+    additionalRules: [new MyCustomRuleSet()]);
+```
 
 ## Benchmarks
 

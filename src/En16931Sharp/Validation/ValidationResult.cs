@@ -1,3 +1,4 @@
+using En16931Sharp.Model;
 namespace En16931Sharp.Validation;
 
 public enum ValidationProfile
@@ -20,7 +21,10 @@ public sealed record ValidationIssue(
   string Standard
 );
 
-public sealed record InvoiceValidationResult(IReadOnlyList<ValidationIssue> Errors, IReadOnlyList<ValidationIssue> Warnings)
+public sealed record InvoiceValidationResult(
+  IReadOnlyList<ValidationIssue> Errors,
+  IReadOnlyList<ValidationIssue> Warnings,
+  Invoice? Invoice = null)
 {
   public bool IsValid => Errors.Count == 0;
 }

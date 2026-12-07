@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Xml;
+using System.IO.Compression;
 
 namespace En16931Sharp.Validation.Xsd;
 
@@ -28,9 +29,11 @@ internal sealed class EmbeddedSchemaResolver : XmlResolver
     }
 
     string resourcePath = absoluteUri.AbsolutePath.TrimStart('/').Replace('/', '.');
-    string resourceName = ResourcePrefix + resourcePath;
+    string resourceName = ResourcePrefix + resourcePath + ".gz";
 
-    return Assembly.GetManifestResourceStream(resourceName)
+    Stream compressed = Assembly.GetManifestResourceStream(resourceName)
       ?? throw new XmlException($"Embedded XSD resource not found: {resourceName}");
+
+    return new GZipStream(compressed, CompressionMode.Decompress);
   }
 }
