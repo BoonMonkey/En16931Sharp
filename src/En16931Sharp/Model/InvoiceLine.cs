@@ -1,5 +1,15 @@
 namespace En16931Sharp.Model;
 
+public sealed record ItemProperty(
+  string? Name, 
+  string? Value
+);
+
+public sealed record CommodityClassification(
+  string? Code, 
+  string? ListId
+);
+
 public sealed record InvoiceItem(
   string? Name,
   string? Description,
@@ -8,7 +18,9 @@ public sealed record InvoiceItem(
   string? StandardItemSchemeId,
   string? OriginCountryCode,
   IReadOnlyList<string> CommodityClassificationCodes,
-  TaxCategory? ClassifiedTaxCategory
+  TaxCategory? ClassifiedTaxCategory,
+  IReadOnlyList<CommodityClassification>? CommodityClassifications = null,
+  IReadOnlyList<ItemProperty>? AdditionalProperties = null
 );
 
 public sealed record Price(
@@ -28,5 +40,6 @@ public sealed record InvoiceLine(
   IReadOnlyList<AllowanceCharge> AllowanceCharges,
   InvoiceItem? Item,
   Price? Price,
-  IReadOnlyList<string?>? DocumentReferenceTypeCodes = null
+  IReadOnlyList<string?>? DocumentReferenceTypeCodes = null,
+  IReadOnlyList<AdditionalDocumentReference>? DocumentReferences = null
 );

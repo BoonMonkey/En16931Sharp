@@ -52,12 +52,15 @@ internal static partial class UblInvoiceParser
 
     private static AdditionalDocumentReference ReadAdditionalDocumentReference(XmlReader reader, List<string> empty)
     {
-        string? id = null, docTypeCode = null, mimeCode = null;
+        string? id = null, idSchemeId = null, docTypeCode = null, mimeCode = null;
         ReadChildren(reader, empty, r =>
         {
             switch (r.NamespaceURI, r.LocalName)
             {
-                case (CbcNamespace, "ID"): id = ReadTrimmedString(r, empty); break;
+                case (CbcNamespace, "ID"):
+                    idSchemeId = r.GetAttribute("schemeID");
+                    id = ReadTrimmedString(r, empty);
+                    break;
                 case (CbcNamespace, "DocumentTypeCode"): docTypeCode = ReadTrimmedString(r, empty); break;
                 case (CacNamespace, "Attachment"):
                     ReadChildren(r, empty, att =>
@@ -76,7 +79,7 @@ internal static partial class UblInvoiceParser
                 default: SkipAndCheckEmpty(r, empty); break;
             }
         });
-        return new AdditionalDocumentReference(id, docTypeCode, mimeCode);
+        return new AdditionalDocumentReference(id, docTypeCode, mimeCode, idSchemeId);
     }
 
     private static Delivery ReadDelivery(XmlReader reader, List<string> empty, List<string> invalidDates)

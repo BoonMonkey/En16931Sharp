@@ -8,6 +8,26 @@ internal static class En16931CodeListRules
 {
     private const string Standard = "EN-16931";
 
+    private static readonly FrozenSet<string> Uncl4451NoteSubjects = FrozenSet.ToFrozenSet(
+        [
+            "AAA","AAB","AAC","AAD","AAE","AAF","AAG","AAI","AAJ","AAK","AAL","AAM","AAN","AAO","AAP","AAQ","AAR","AAS","AAT","AAU","AAV","AAW","AAX","AAY","AAZ",
+            "ABA","ABB","ABC","ABD","ABE","ABF","ABG","ABH","ABI","ABJ","ABK","ABL","ABM","ABN","ABO","ABP","ABQ","ABR","ABS","ABT","ABU","ABV","ABW","ABX","ABZ",
+            "ACA","ACB","ACC","ACD","ACE","ACF","ACG","ACH","ACI","ACJ","ACK","ACL","ACM","ACN","ACO","ACP","ACQ","ACR","ACS","ACT","ACU","ACV","ACW","ACX","ACY","ACZ",
+            "ADA","ADB","ADC","ADD","ADE","ADF","ADG","ADH","ADI","ADJ","ADK","ADL","ADM","ADN","ADO","ADP","ADQ","ADR","ADS","ADT","ADU","ADV","ADW","ADX","ADY","ADZ",
+            "AEA","AEB","AEC","AED","AEE","AEF","AEG","AEH","AEI","AEJ","AEK","AEL","AEM","AEN","AEO","AEP","AEQ","AER","AES","AET","AEU","AEV","AEW","AEX","AEY","AEZ",
+            "AFA","AFB","AFC","AFD","AFE","AFF","AFG","AFH","AFI","AFJ","AFK","AFL","AFM","AFN","AFO","AFP","AFQ","AFR","AFS","AFT","AFU","AFV","AFW","AFX","AFY","AFZ",
+            "AGA","AGB","AGC","AGD","AGE","AGF","AGG","AGH","AGI","AGJ","AGK","AGL","AGM","AGN","AGO","AGP","AGQ","AGR","AGS","AGT","AGU","AGV","AGW","AGX","AGY","AGZ",
+            "AHA","AHB","AHC","AHD","AHE","AHF","AHG","AHH","AHI","AHJ","AHK","AHL","AHM","AHN","AHO","AHP","AHQ","AHR","AHS","AHT","AHU","AHV","AHW","AHX","AHY","AHZ",
+            "AIA","AIB","AIC","AID","AIE","AIF","AIG","AIH","AII","AIJ","AIK","AIL","AIM","AIN","AIO","AIP","AIQ","AIR","AIS","AIT","AIU","AIV","AIW","AIX","AIY","AIZ","AJA","AJB",
+            "ALC","ALD","ALE","ALF","ALG","ALH","ALI","ALJ","ALK","ALL","ALM","ALN","ALO","ALP","ALQ","ARR","ARS","AUT","AUU","AUV","AUW","AUX","AUY","AUZ","AVA","AVB","AVC","AVD","AVE","AVF",
+            "BAG","BAH","BAI","BAJ","BAK","BAL","BAM","BAN","BAO","BAP","BAQ","BAR","BAS","BAT","BAU","BAV","BAW","BAX","BAY","BAZ","BBA","BBB",
+            "BLC","BLD","BLE","BLF","BLG","BLH","BLI","BLJ","BLK","BLL","BLM","BLN","BLO","BLP","BLQ","BLR","BLS","BLT","BLU","BLV","BLW","BLX","BLY","BLZ","BMA","BMB","BMC","BMD","BME","BMF","BMG","BMH",
+            "CCJ","CCK","CCL","CCM","CCN","CCO","CCI","CEX","CHG","CIP","CLP","CLR","COI","CUR","CUS","DAR","DCL","DEL","DIN","DOC","DUT","EUR","FBC","GBL","GEN","GS7","HAN","HAZ",
+            "ICN","IIN","IMI","IND","INS","INV","IRP","ITR","ITS","LAN","LIN","LOI","MCO","MDH","MKS","ORI","OSI","PAC","PAI","PAY","PKG","PKT","PMD","PMT","PRD","PRF","PRI","PUR",
+            "QIN","QQD","QUT","RAH","REG","RET","REV","RQR","SAF","SIC","SIN","SLR","SPA","SPG","SPH","SPP","SPT","SRN","SSR","SUR","TCA","TDT","TRA","TRR","TXD","WHI","ZZZ"
+        ],
+        StringComparer.Ordinal);
+
     public static void Validate(Invoice invoice, List<ValidationIssue> errors)
     {
         // BR-CL-01: Invoice / CreditNote type code
@@ -26,6 +46,24 @@ internal static class En16931CodeListRules
 
         // BR-CL-06: InvoicePeriod DescriptionCode
         CheckCode(invoice.InvoicePeriod?.DescriptionCode, Uncl2005DateCodes.Codes, "BR-CL-06", "cac:InvoicePeriod/cbc:DescriptionCode", "Value added tax point date code MUST be coded using a restriction of UNTDID 2005.", errors);
+
+        // BR-CL-08: Root Note #XXX# subject code (UNCL 4451)
+        if (invoice.RootNotes is not null)
+        {
+            foreach (string note in invoice.RootNotes)
+            {
+                int first = note.IndexOf('#', StringComparison.Ordinal);
+                if (first >= 0)
+                {
+                    int second = note.IndexOf('#', first + 1);
+                    if (second == first + 4)
+                    {
+                        string subjectCode = note.Substring(first + 1, 3);
+                        CheckCode(subjectCode, Uncl4451NoteSubjects, "BR-CL-08", "cbc:Note", "Invoice note subject code shall be coded using UNCL4451.", errors);
+                    }
+                }
+            }
+        }
 
         // BR-CL-10, BR-CL-11, BR-CL-14, BR-CL-25: Parties & Countries
         ValidateParty(invoice.Supplier, "cac:AccountingSupplierParty/cac:Party", errors);
@@ -59,6 +97,8 @@ internal static class En16931CodeListRules
         foreach (AdditionalDocumentReference doc in invoice.AdditionalDocumentReferences)
         {
             CheckCode(doc.AttachmentMimeCode, MimeCodes.Codes, "BR-CL-24", "cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject/@mimeCode", "For Mime code in attribute use MIMEMediaType.", errors);
+            if (doc.DocumentTypeCode == "130")
+                CheckCode(doc.IdSchemeId, Uncl1153ReferenceTypes.Codes, "BR-CL-07", "cac:AdditionalDocumentReference/cbc:ID/@schemeID", "Object identifier identification scheme identifier MUST be coded using a restriction of UNTDID 1153.", errors);
         }
 
         // Document-level Allowances & Charges (BR-CL-03, BR-CL-17, BR-CL-19, BR-CL-20, BR-CL-22)
@@ -98,6 +138,15 @@ internal static class En16931CodeListRules
             CheckCode(line.Quantity?.UnitCode, UneceRec20Units.Codes, "BR-CL-23", "cac:InvoiceLine/cbc:InvoicedQuantity/@unitCode", "Unit code MUST be coded according to the UN/ECE Recommendation 20 with Rec 21 extension.", errors);
             CheckCurrency(line.LineExtensionAmount, "cac:InvoiceLine/cbc:LineExtensionAmount", errors);
 
+            if (line.DocumentReferences is not null)
+            {
+                foreach (AdditionalDocumentReference docRef in line.DocumentReferences)
+                {
+                    if (docRef.DocumentTypeCode == "130")
+                        CheckCode(docRef.IdSchemeId, Uncl1153ReferenceTypes.Codes, "BR-CL-07", "cac:InvoiceLine/cac:DocumentReference/cbc:ID/@schemeID", "Object identifier identification scheme identifier MUST be coded using a restriction of UNTDID 1153.", errors);
+                }
+            }
+
             foreach (AllowanceCharge ac in line.AllowanceCharges)
             {
                 ValidateAllowanceCharge(ac, "cac:InvoiceLine/cac:AllowanceCharge", errors);
@@ -108,6 +157,13 @@ internal static class En16931CodeListRules
                 CheckCode(item.OriginCountryCode, Iso3166Countries.Codes, "BR-CL-15", "cac:InvoiceLine/cac:Item/cac:OriginCountry/cbc:IdentificationCode", "Country codes in an invoice MUST be coded using ISO code list 3166-1.", errors);
                 CheckCode(item.StandardItemSchemeId, IcdSchemes.Codes, "BR-CL-21", "cac:InvoiceLine/cac:Item/cac:StandardItemIdentification/cbc:ID/@schemeID", "Item standard identifier scheme identifier MUST belong to the ISO 6523 ICD code list.", errors);
                 ValidateTaxCategory(item.ClassifiedTaxCategory, "BR-CL-18", "cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory", errors);
+                if (item.CommodityClassifications is not null)
+                {
+                    foreach (CommodityClassification cc in item.CommodityClassifications)
+                    {
+                        CheckCode(cc.ListId, Uncl7143ItemSchemes.Codes, "BR-CL-13", "cac:InvoiceLine/cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode/@listID", "Item classification identifier identification scheme identifier MUST be coded using UNTDID 7143.", errors);
+                    }
+                }
             }
 
             if (line.Price is { } price)

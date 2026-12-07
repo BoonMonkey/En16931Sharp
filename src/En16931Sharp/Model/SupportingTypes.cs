@@ -14,7 +14,8 @@ public sealed record PrecedingInvoiceReference(
 public sealed record AdditionalDocumentReference(
   string? Id,
   string? DocumentTypeCode,
-  string? AttachmentMimeCode
+  string? AttachmentMimeCode,
+  string? IdSchemeId = null
 );
 
 public sealed record PayeeParty(

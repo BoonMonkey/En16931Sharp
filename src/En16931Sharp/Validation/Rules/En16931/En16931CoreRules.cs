@@ -205,6 +205,25 @@ internal static class En16931CoreRules
             if (line.Item?.StandardItemId is not null && string.IsNullOrWhiteSpace(line.Item.StandardItemSchemeId))
                 AddError(errors, "BR-64", "cac:InvoiceLine/cac:Item/cac:StandardItemIdentification/cbc:ID", "The Item standard identifier (BT-157) shall have a Scheme identifier.");
 
+            if (line.Item?.CommodityClassifications is { } classifications)
+            {
+                foreach (CommodityClassification cc in classifications)
+                {
+                    if (string.IsNullOrWhiteSpace(cc.ListId))
+                        AddError(errors, "BR-65", "cac:InvoiceLine/cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode", "The Item classification identifier (BT-158) shall have a Scheme identifier.");
+                }
+            }
+
+            if (line.Item?.AdditionalProperties is { } props)
+            {
+                foreach (ItemProperty prop in props)
+                {
+                    if (string.IsNullOrWhiteSpace(prop.Name) || string.IsNullOrWhiteSpace(prop.Value))
+                        AddError(errors, "BR-54", "cac:InvoiceLine/cac:Item/cac:AdditionalItemProperty", "Each Item attribute (BG-32) shall contain an Item attribute name (BT-160) and an Item attribute value (BT-161).");
+                }
+            }
+
+
             foreach (AllowanceCharge ac in line.AllowanceCharges)
             {
                 bool hasReason = !string.IsNullOrWhiteSpace(ac.Reason) || !string.IsNullOrWhiteSpace(ac.ReasonCode);

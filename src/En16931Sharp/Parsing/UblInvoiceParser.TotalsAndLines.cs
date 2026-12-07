@@ -125,6 +125,7 @@ internal static partial class UblInvoiceParser
         InvoicePeriod? period = null;
         var allowances = new List<AllowanceCharge>();
         var docRefTypeCodes = new List<string?>();
+        var docRefs = new List<AdditionalDocumentReference>();
         InvoiceItem? item = null;
         Price? price = null;
 
@@ -150,15 +151,25 @@ internal static partial class UblInvoiceParser
                 case (CacNamespace, "InvoicePeriod"): period = ReadInvoicePeriod(r, empty, invalidDates); break;
                 case (CacNamespace, "AllowanceCharge"): allowances.Add(ReadAllowanceCharge(r, empty)); break;
                 case (CacNamespace, "DocumentReference"):
-                    string? docTypeCode = null;
+                    string? docId = null, docIdScheme = null, docTypeCode = null;
                     ReadChildren(r, empty, dr =>
                     {
-                        if (dr.NamespaceURI == CbcNamespace && dr.LocalName == "DocumentTypeCode")
-                            docTypeCode = ReadTrimmedString(dr, empty);
-                        else
-                            SkipAndCheckEmpty(dr, empty);
+                        switch (dr.NamespaceURI, dr.LocalName)
+                        {
+                            case (CbcNamespace, "ID"):
+                                docIdScheme = dr.GetAttribute("schemeID");
+                                docId = ReadTrimmedString(dr, empty);
+                                break;
+                            case (CbcNamespace, "DocumentTypeCode"):
+                                docTypeCode = ReadTrimmedString(dr, empty);
+                                break;
+                            default:
+                                SkipAndCheckEmpty(dr, empty);
+                                break;
+                        }
                     });
                     docRefTypeCodes.Add(docTypeCode);
+                    docRefs.Add(new AdditionalDocumentReference(docId, docTypeCode, AttachmentMimeCode: null, docIdScheme));
                     break;
                 case (CacNamespace, "Item"): item = ReadInvoiceItem(r, empty); break;
                 case (CacNamespace, "Price"): price = ReadPrice(r, empty); break;
@@ -166,13 +177,15 @@ internal static partial class UblInvoiceParser
             }
         });
 
-        return new InvoiceLine(id, note, qty, lineExt, accountingCost, orderLineRefId, period, allowances, item, price, docRefTypeCodes);
+        return new InvoiceLine(id, note, qty, lineExt, accountingCost, orderLineRefId, period, allowances, item, price, docRefTypeCodes, docRefs);
     }
 
     private static InvoiceItem ReadInvoiceItem(XmlReader reader, List<string> empty)
     {
         string? name = null, desc = null, sellersId = null, standardId = null, standardScheme = null, originCountry = null;
         var classificationCodes = new List<string>();
+        var classifications = new List<CommodityClassification>();
+        var properties = new List<ItemProperty>();
         TaxCategory? taxCategory = null;
 
         ReadChildren(reader, empty, r =>
@@ -210,8 +223,11 @@ internal static partial class UblInvoiceParser
                     {
                         if (cc.NamespaceURI == CbcNamespace && cc.LocalName == "ItemClassificationCode")
                         {
-                            if (ReadTrimmedString(cc, empty) is { } code)
+                            string? listId = cc.GetAttribute("listID");
+                            string code = ReadTrimmedString(cc, empty);
+                            if (code.Length > 0)
                                 classificationCodes.Add(code);
+                            classifications.Add(new CommodityClassification(code.Length > 0 ? code : null, listId));
                         }
                         else
                         {
@@ -220,11 +236,24 @@ internal static partial class UblInvoiceParser
                     });
                     break;
                 case (CacNamespace, "ClassifiedTaxCategory"): taxCategory = ReadTaxCategory(r, empty); break;
+                case (CacNamespace, "AdditionalItemProperty"):
+                    string? propName = null, propValue = null;
+                    ReadChildren(r, empty, ip =>
+                    {
+                        switch (ip.NamespaceURI, ip.LocalName)
+                        {
+                            case (CbcNamespace, "Name"): propName = ReadTrimmedString(ip, empty); break;
+                            case (CbcNamespace, "Value"): propValue = ReadTrimmedString(ip, empty); break;
+                            default: SkipAndCheckEmpty(ip, empty); break;
+                        }
+                    });
+                    properties.Add(new ItemProperty(propName, propValue));
+                    break;
                 default: SkipAndCheckEmpty(r, empty); break;
             }
         });
 
-        return new InvoiceItem(name, desc, sellersId, standardId, standardScheme, originCountry, classificationCodes, taxCategory);
+        return new InvoiceItem(name, desc, sellersId, standardId, standardScheme, originCountry, classificationCodes, taxCategory, classifications, properties);
     }
 
     private static Price ReadPrice(XmlReader reader, List<string> empty)

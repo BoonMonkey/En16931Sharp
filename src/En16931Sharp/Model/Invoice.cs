@@ -33,5 +33,6 @@ public sealed record Invoice(
   IReadOnlyList<TaxTotal> TaxTotals,
   LegalMonetaryTotal? LegalMonetaryTotal,
   IReadOnlyList<InvoiceLine> Lines,
-  int RootNoteCount = 0
+  int RootNoteCount = 0,
+  IReadOnlyList<string>? RootNotes = null
 );

@@ -57,6 +57,7 @@ internal static partial class UblInvoiceParser
         var taxTotals = new List<TaxTotal>();
         LegalMonetaryTotal? legalMonetaryTotal = null;
         var lines = new List<InvoiceLine>();
+        var rootNotes = new List<string>();
 
         ReadChildren(reader, emptyElements, r =>
         {
@@ -92,7 +93,7 @@ internal static partial class UblInvoiceParser
                 case (CacNamespace, "LegalMonetaryTotal"): legalMonetaryTotal = ReadLegalMonetaryTotal(r, emptyElements); break;
                 case (CacNamespace, "InvoiceLine"):
                 case (CacNamespace, "CreditNoteLine"): lines.Add(ReadInvoiceLine(r, emptyElements, invalidDates)); break;
-                case (CbcNamespace, "Note"): rootNoteCount++; ReadTrimmedString(r, emptyElements); break;
+                case (CbcNamespace, "Note"): rootNoteCount++; rootNotes.Add(ReadTrimmedString(r, emptyElements)); break;
                 case (CbcNamespace, "EmbeddedDocumentBinaryObject"):
                     additionalDocs.Add(new AdditionalDocumentReference(null, null, r.GetAttribute("mimeCode")));
                     ReadTrimmedString(r, emptyElements);
@@ -106,7 +107,7 @@ internal static partial class UblInvoiceParser
             typeCode, documentCurrencyCode, taxCurrencyCode, accountingCost, buyerReference,
             orderReferenceId, invoicePeriod, precedingInvoices, additionalDocs,
             supplier, customer, payee, taxRepresentative, delivery,
-            paymentMeans, allowanceCharges, taxTotals, legalMonetaryTotal, lines, rootNoteCount);
+            paymentMeans, allowanceCharges, taxTotals, legalMonetaryTotal, lines, rootNoteCount, rootNotes);
 
         return new ParsedDocument(invoice, emptyElements, invalidDates);
     }

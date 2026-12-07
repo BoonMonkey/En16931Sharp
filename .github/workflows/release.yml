@@ -34,6 +34,24 @@ jobs:
       - name: Run full test suite
         run: dotnet test -c Release
 
+      - name: Native AOT smoke test
+        run: |
+          dotnet new console -f net8.0 -o /tmp/aot-smoke
+          dotnet add /tmp/aot-smoke/aot-smoke.csproj reference src/En16931Sharp/En16931Sharp.csproj
+          cat << 'EOF' > /tmp/aot-smoke/Program.cs
+          using En16931Sharp.Validation;
+          using var stream = File.OpenRead(args[0]);
+          var result = InvoiceValidator.Validate(stream, ValidationProfile.PeppolBis3);
+          if (!result.IsValid || result.Invoice?.Id != "Snippet1")
+          {
+              Console.Error.WriteLine("Native AOT validation failed");
+              Environment.Exit(1);
+          }
+          Console.WriteLine($"Native AOT OK: {result.Invoice.Id}");
+          EOF
+          dotnet publish /tmp/aot-smoke/aot-smoke.csproj -c Release -p:PublishAot=true -p:NuGetAudit=false -o /tmp/aot-smoke/out
+          /tmp/aot-smoke/out/aot-smoke specs/peppol-bis-invoice-3/rules/examples/base-example.xml
+
       - name: Pack NuGet package
         run: dotnet pack src/En16931Sharp/En16931Sharp.csproj -c Release --output ./nupkgs
 

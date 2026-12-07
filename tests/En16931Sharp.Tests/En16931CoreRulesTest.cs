@@ -101,6 +101,65 @@ public sealed class En16931CoreRulesTests
         Assert.Contains(result.Errors, e => e.RuleId == "BR-10");
     }
 
+    [Fact]
+    public void InvalidRootNoteSubjectCode_FiresBrCl08()
+    {
+        XDocument doc = LoadBaseExample();
+        doc.Root!.Element(Cbc + "DocumentCurrencyCode")!.AddAfterSelf(new XElement(Cbc + "Note", "#BAD#Invalid note"));
+        doc.Root!.Element(Cbc + "DocumentCurrencyCode")!.AddAfterSelf(new XElement(Cbc + "Note", "#BAD#Invalid note"));
+
+        InvoiceValidationResult result = ValidateDocument(doc);
+
+        Assert.Contains(result.Errors, e => e.RuleId == "BR-CL-08");
+    }
+
+    [Fact]
+    public void InvalidObjectReferenceScheme_FiresBrCl07()
+    {
+        XDocument doc = LoadBaseExample();
+        doc.Root!.Element(Cac + "AccountingSupplierParty")!.AddBeforeSelf(
+            new XElement(Cac + "AdditionalDocumentReference",
+                new XElement(Cbc + "ID", new XAttribute("schemeID", "INVALID"), "DOC1"),
+                new XElement(Cbc + "DocumentTypeCode", "130")));
+
+        InvoiceValidationResult result = ValidateDocument(doc);
+
+        Assert.Contains(result.Errors, e => e.RuleId == "BR-CL-07");
+    }
+
+    [Fact]
+    public void CommodityClassification_MissingAndInvalidListId_FiresBr65AndBrCl13()
+    {
+        XDocument doc1 = LoadBaseExample();
+        XElement item1 = doc1.Root!.Element(Cac + "InvoiceLine")!.Element(Cac + "Item")!;
+        item1.Element(Cac + "ClassifiedTaxCategory")!.AddBeforeSelf(
+            new XElement(Cac + "CommodityClassification",
+                new XElement(Cbc + "ItemClassificationCode", "12345")));
+
+        Assert.Contains(ValidateDocument(doc1).Errors, e => e.RuleId == "BR-65");
+
+        XDocument doc2 = LoadBaseExample();
+        XElement item2 = doc2.Root!.Element(Cac + "InvoiceLine")!.Element(Cac + "Item")!;
+        item2.Element(Cac + "ClassifiedTaxCategory")!.AddBeforeSelf(
+            new XElement(Cac + "CommodityClassification",
+                new XElement(Cbc + "ItemClassificationCode", new XAttribute("listID", "BAD"), "12345")));
+
+        Assert.Contains(ValidateDocument(doc2).Errors, e => e.RuleId == "BR-CL-13");
+    }
+
+    [Fact]
+    public void AdditionalItemProperty_MissingValue_FiresBr54()
+    {
+        XDocument doc = LoadBaseExample();
+        XElement item = doc.Root!.Element(Cac + "InvoiceLine")!.Element(Cac + "Item")!;
+        item.Add(new XElement(Cac + "AdditionalItemProperty",
+            new XElement(Cbc + "Name", "Color")));
+
+        InvoiceValidationResult result = ValidateDocument(doc);
+
+        Assert.Contains(result.Errors, e => e.RuleId == "BR-54");
+    }
+
     private static InvoiceValidationResult ValidateDocument(XDocument doc)
     {
         using var stream = new MemoryStream();
