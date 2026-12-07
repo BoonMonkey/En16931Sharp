@@ -71,3 +71,13 @@ Measured with `BenchmarkDotNet` on `.NET 8.0` validating the official Peppol BIS
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Roadmap & Extensions
+
+The core UBL 2.1 / EN 16931 / Peppol BIS 3.0 validator is MIT-licensed and free. Planned extension packages (via `IInvoiceRuleSet` and companion packages) include:
+
+- **UN/CEFACT CII** (Factur-X / ZUGFeRD) & PDF/A-3 extraction
+- **National CIUS rule packs** (Germany XRechnung, Netherlands NLCIUS, Nordics, Italy)
+- **Fluent XML Builder** for generating compliant UBL 2.1 / CII invoices
+
+Need one of these for your stack or commercial SLA support? [Open an issue](https://github.com/BoonMonkey/En16931Sharp/issues) to let us know what you're targeting.
