@@ -9,7 +9,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
     <PackageId>En16931Sharp</PackageId>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <Authors>Kyle Hinton</Authors>
     <RepositoryUrl>https://github.com/BoonMonkey/En16931Sharp</RepositoryUrl>
     <Description>Native, zero-Java, offline .NET 8+ library for parsing and validating EN 16931 and Peppol BIS Billing 3.0 (UBL 2.1) e-invoices.</Description>

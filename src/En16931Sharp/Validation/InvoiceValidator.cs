@@ -118,6 +118,15 @@ public static class InvoiceValidator
                 }
             }
         }
+        else if (!errors.Any(e => e.RuleId == "XML-SYNTAX"))
+        {
+            errors.Add(new ValidationIssue(
+                RuleId: "UBL-ROOT",
+                Severity: ValidationSeverity.Error,
+                Path: "/",
+                Message: "Document root element must be a UBL 2.1 Invoice or CreditNote.",
+                Standard: "UBL-2.1"));
+        }
 
         return new InvoiceValidationResult(errors, warnings, parsed?.Invoice);
     }
